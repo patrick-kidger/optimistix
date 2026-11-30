@@ -204,7 +204,11 @@ def get_relative_performance(
     if len(solver_names) < 2:
         raise ValueError("At least two solvers are required for a comparison.")
 
-    problem_sets = [set(data.keys()) for data in solver_data.values()]
+    missing = [solver for solver in solver_names if solver not in solver_data]
+    if missing:
+        raise ValueError(f"No benchmark results for requested solvers: {missing!r}")
+
+    problem_sets = [set(solver_data[solver]) for solver in solver_names]
     comparable_problems = set.intersection(*problem_sets)
     if len(comparable_problems) == 0:
         raise ValueError(
