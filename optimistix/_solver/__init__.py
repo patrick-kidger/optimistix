@@ -6,6 +6,7 @@ from .best_so_far import (
     BestSoFarRootFinder as BestSoFarRootFinder,
 )
 from .bisection import Bisection as Bisection
+from .chandrupatla import Chandrupatla as Chandrupatla
 from .dogleg import Dogleg as Dogleg, DoglegDescent as DoglegDescent
 from .fixed_point import FixedPointIteration as FixedPointIteration
 from .gauss_newton import (

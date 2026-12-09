@@ -17,6 +17,10 @@ class RESULTS(lx.RESULTS):  # pyright: ignore
     )
     nonlinear_divergence = "Nonlinear solve diverged."
     nonfinite = "Nonfinite (inf or nan) values detected during solve."
+    root_not_bracketed = (
+        "The root is not contained in the bracket: the function must have opposite "
+        "signs at `lower` and `upper`."
+    )
 
 
 class Solution(eqx.Module, Generic[Y, Aux]):

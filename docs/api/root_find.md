@@ -41,6 +41,13 @@
 
 ---
 
+::: optimistix.Chandrupatla
+    options:
+        members:
+            - __init__
+
+---
+
 ::: optimistix.BestSoFarRootFinder
     options:
         members:
