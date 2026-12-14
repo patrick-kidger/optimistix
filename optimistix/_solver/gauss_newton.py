@@ -273,6 +273,12 @@ class AbstractGaussNewton(AbstractLeastSquaresSolver[Y, Out, Aux, _GaussNewtonSt
             accept, 0, state.num_steps_since_acceptance + 1
         )
 
+        # If the trial point is `y` itself, the solve has stalled: the trial has the
+        # same function value as `y`, so the solve can only stay at `y`, or repeat the
+        # steps it has taken since `y`. The Cauchy test below ends such a solve only if
+        # the trial is accepted and `rtol` or `atol` is positive.
+        stalled = jnp.invert(state.first_step) & eqx.tree_equal(state.y_eval, y)
+
         def accepted(descent_state):
             descent_state = self.descent.query(state.y_eval, f_eval_info, descent_state)
             y_diff = (state.y_eval**ω - y**ω).ω
@@ -294,6 +300,7 @@ class AbstractGaussNewton(AbstractLeastSquaresSolver[Y, Out, Aux, _GaussNewtonSt
         y, f_info, aux, descent_state, terminate = filter_cond(
             accept, accepted, rejected, state.descent_state
         )
+        terminate = terminate | stalled
 
         loss_eval = 0.5 * sum_squares(f_eval_info.residual)
         loss = 0.5 * sum_squares(state.f_info.residual)

@@ -263,3 +263,34 @@ def test_residual_jac():
     # In general we expect the real part of the complex dot product to agree with the
     # real dot product.
     assert tree_allclose(grad_dot1.real, grad_dot2)
+
+
+class _RejectZeroStep(optx.ClassicalTrustRegion):
+    # Rounding can make the predicted reduction of a zero step slightly negative, and
+    # the step is then rejected (#250). This search rejects every zero step.
+    def predict_reduction(self, y_diff, f_info):
+        return super().predict_reduction(y_diff, f_info) - 1e-300
+
+
+@pytest.mark.parametrize("search", (optx.ClassicalTrustRegion(), _RejectZeroStep()))
+def test_levenberg_marquardt_ends_when_its_trial_point_rounds_to_the_current_point(
+    search,
+):
+    # The minimum lies halfway between `a` and the next floating point number `b`, so
+    # from either of them every step rounds back to the same point. With
+    # `rtol = atol = 0` the Cauchy test cannot pass, and a rejected trial does not make
+    # it at all. So this solve used to try the same point again until `max_steps`,
+    # whether the search accepts that trial or rejects it.
+    a = jnp.array(1.0)
+    b = jnp.nextafter(a, 2.0)
+    solver = optx.LevenbergMarquardt(rtol=0.0, atol=0.0)
+    solver = eqx.tree_at(lambda s: s.search, solver, search)
+    sol = optx.least_squares(
+        lambda y, args: jnp.stack([y - a, y - b]),
+        solver,
+        jnp.array(0.0),
+        max_steps=256,
+        throw=False,
+    )
+    assert sol.result == optx.RESULTS.successful
+    assert (sol.value == a) | (sol.value == b)
