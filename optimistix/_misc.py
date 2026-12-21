@@ -190,9 +190,15 @@ def feasible_step_length(
         distance_to_lower = (1 - offset) * (x - lower)
         distance_to_upper = (1 - offset) * (upper - x)
 
+        # Avoid 0 / 0 NaN (in grad and under jax.debug_nans(True)) when dx == 0.
+        safe_dx = jnp.where(dx != 0, dx, 1.0)
         # Scale by the distance to the bounds if we're moving towards them
-        max_to_lower = jnp.asarray(jnp.where(dx < 0, -distance_to_lower / dx, jnp.inf))
-        max_to_upper = jnp.asarray(jnp.where(dx > 0, distance_to_upper / dx, jnp.inf))
+        max_to_lower = jnp.asarray(
+            jnp.where(dx < 0, -distance_to_lower / safe_dx, jnp.inf)
+        )
+        max_to_upper = jnp.asarray(
+            jnp.where(dx > 0, distance_to_upper / safe_dx, jnp.inf)
+        )
 
         # We do not allow negative step sizes. These can occur if we're already outside
         # the feasible region, and allowing them would let us venture further where
