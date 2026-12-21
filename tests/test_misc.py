@@ -51,3 +51,18 @@ def test_feasible_step_length(y, bounds, step, offset, expected_result):
     assert tree_allclose(result, expected_result)
     assert optx_misc.tree_min(result) >= 0.0
     assert optx_misc.tree_max(result) <= 1.0
+
+
+def test_feasible_step_length_zero_step_no_nan():
+    x = jnp.array(0.0)
+    dx = jnp.array(0.0)
+    lower = jnp.array(0.0)
+    upper = jnp.array(1.0)
+    with jax.debug_nans(True):
+        assert optx_misc.feasible_step_length(x, dx, lower, upper) == 1.0
+    grad_x = jax.grad(lambda val: optx_misc.feasible_step_length(val, dx, lower, upper))
+    grad_dx = jax.grad(
+        lambda step: optx_misc.feasible_step_length(x, step, lower, upper)
+    )
+    assert grad_x(x) == 0.0
+    assert grad_dx(dx) == 0.0
